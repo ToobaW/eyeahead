@@ -6,10 +6,22 @@ before a dataset is first used.
 
 ## Paired head and eye movements in VR (prediction core)
 
-- Source: Scientific Data (2024), doi:[10.1038/s41597-024-04184-1](https://doi.org/10.1038/s41597-024-04184-1)
-- Licence: **not checked yet. Do not use until this is filled in.**
-- Citation: TODO
-- Download: TODO
+- Paper: Rubow, C., Tsai, C.-H., Brewer, E., Mattson, C., Brown, D. S. & Zhang, H. A dataset of
+  paired head and eye movements during visual tasks in virtual environments. *Scientific Data*
+  11, 1328 (2024). doi:[10.1038/s41597-024-04184-1](https://doi.org/10.1038/s41597-024-04184-1)
+- Data: Rubow, C., Tsai, C.-H., Zhang, H. & Brown, D. S. EyeTrackingVRDataset. Figshare,
+  version 5 (2024). doi:[10.6084/m9.figshare.25749378.v5](https://doi.org/10.6084/m9.figshare.25749378.v5)
+- Licence: **the data is CC BY 4.0** (figshare record, checked 2026-12-15). The paper itself is
+  CC BY-NC-ND 4.0, so we cite it but reuse none of its text or figures.
+- Contents: 25 participants (folders `User1` to `User25`), 12 trials each (4 tasks x 3
+  repetitions, 90 s each), recorded with a VIVE Pro Eye at about 120 Hz (SD 8.75 Hz). Each
+  `User<id>_<Task>_<n>.csv` has a timestamp, then left-eye, right-eye (both in the head frame)
+  and head (world frame) direction unit vectors. Blinks are recorded as zero eye vectors. There
+  is **no head translation**: see docs/decisions.md. `Object*.csv` files (target paths, users
+  21-25) are not used.
+- Download: open the figshare page in a browser and click **Download all** (363 MB zip;
+  figshare refuses scripted downloads), then unzip into `data/vr_head_eye/` so the user folders
+  sit anywhere under it. The loader finds the trial files recursively.
 - Local path: `data/vr_head_eye/`
 
 ## DriveMotion (vehicle-aware study)
