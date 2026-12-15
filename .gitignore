@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+build/
+dist/
+
+# Virtual environment
+.venv/
+
+# Datasets: never committed. Only data/README.md is tracked.
+data/*
+!data/README.md
+
+# Generated outputs
+results/
+runs/
+*.pt
+*.ckpt
+
+# C++ build output (Phase 4)
+tracker/build/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
