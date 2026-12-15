@@ -69,3 +69,36 @@ Early-stopped on held-out training tracks.
 predicting absolute positions (would have to learn every head direction).
 **Why:** a TCN is small enough to run per frame on an embedded GPU or CPU, trains in minutes on
 a laptop CPU, and is easy to inspect.
+
+## 2026-12-15: Widened the filter tuning grids after the first real run
+**Chose:** Kalman grid now spans acceleration PSD 1e1 to 1e7 mm^2/s^3 and measurement noise
+1e-4 to 10 mm^2; One Euro grid adds cutoffs of 30 and 100 Hz, beta 3.0 and derivative cutoffs
+2 to 100 Hz; the CNN's epoch cap doubled to 60. Widened three times, until no tuned value sat on
+an edge it could usefully move past. A 100 Hz One Euro cutoff at 120 Hz sampling means
+"no position smoothing", which is a valid end point, not an unexplored edge. The Kalman
+filter's tuned values sit at the small-noise corner, but its gains depend only on the ratio of
+the two noise levels, and the same ratio (1e6) won at every grid tried, with identical test
+error, so that corner is a ridge, not a missed optimum.
+**Rejected:** keeping the first run's numbers.
+**Why:** on the first run both filters' best values sat on the edge of their grids and the CNN
+never early-stopped, so none of them was properly tuned. A baseline tuned at a grid edge
+understates what it can do and flatters the learned model.
+
+## 2026-12-15: Dropped the "true jitter" column
+**Chose:** report jitter of each prediction only, read against the no-prediction row (the raw
+measurements).
+**Rejected:** jitter of the interpolated ground truth at `t + h`.
+**Why:** interpolating between samples at a horizon-dependent offset smooths the truth by a
+different amount at each horizon, so that column changed with the horizon for no physical
+reason.
+
+## 2026-12-15: Drop repeated head samples
+**Chose:** drop rows whose head direction exactly repeats the previous row (about 25% of rows).
+**Rejected:** keeping them as measurements.
+**Why:** the files are written at the eye tracker's rate (about 120 Hz), but the head pose
+appears to update once per rendered frame (90 Hz on this headset), so every fourth row or so
+repeats the last pose. That is our reading of the data, not something the paper states. A
+filter fed a repeat believes the head paused, then sees a jump: on the first run this showed
+as a sawtooth in the Kalman prediction. A real tracker knows when a new pose arrives, so
+scoring on fresh samples only is the fair setting. All predictors are scored on the same
+samples either way.

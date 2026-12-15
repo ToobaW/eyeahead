@@ -16,7 +16,7 @@ data/*
 !data/README.md
 
 # Generated outputs
-results/
+/results/
 runs/
 *.pt
 *.ckpt
