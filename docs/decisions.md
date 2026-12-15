@@ -26,7 +26,8 @@ they point); predicting eye-in-head gaze (it moves the pupil by only a few milli
 **Why:** the dataset has head rotation but no head translation, so real seated sway is missing
 and errors will be lower than on a real HUD. The offset is an assumption, not a measurement;
 errors scale roughly with its length (about 128 mm), so a different offset rescales the numbers
-but not the ranking of predictors. Phase 3 (DriveMotion) has real head translation.
+but not the ranking of predictors. Phase 3 (DriveMotion) adds real driving head motion: head angles plus 2D face keypoints, which
+show head translation in the image, though not in millimetres.
 
 ## 2026-12-15: Split by participant
 **Chose:** train on participants 1-18, test on 19-25, fixed.
