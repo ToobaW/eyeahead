@@ -7,8 +7,8 @@ tracker and renderer add latency, so the image is drawn for where the eyes *were
 moves, the wrong view leaks into each eye (crosstalk). EyeAhead predicts where the eyes will be
 20 to 60 ms ahead and measures how much that helps.
 
-Status: Phase 1 (prediction core) done. Phases 2 to 5 (crosstalk simulator, vehicle-aware study
-on DriveMotion, C++ tracker, shipping) are in progress.
+Status: Phase 1 (prediction core) and Phase 2 (crosstalk simulator) done. Phases 3 to 5
+(vehicle-aware study on DriveMotion, C++ tracker, shipping) are in progress.
 
 ## Phase 1: how well can eye position be predicted?
 
@@ -57,11 +57,45 @@ pip install -e . --no-deps
 python benchmarks/phase1_prediction.py --data data/vr_head_eye --out docs/results
 ```
 
+## Phase 2: does better prediction mean less visible crosstalk?
+
+A viewing-zone model turns each frame's eye-position error into the crosstalk the viewer would
+see: none inside a sweet spot, then rising as the eye drifts towards the neighbouring view
+([details](docs/decisions.md)). Display parameters are not public for any product, so the
+example display below is illustrative and the plot sweeps how forgiving the display is.
+
+![Viewing-zone model](docs/results/phase2_viewing_zone_model.png)
+
+Share of frames with visible crosstalk on the example display (sweet spot ±1 mm), held-out
+participants, prediction horizon equal to system latency:
+
+| Predictor | 20 ms | 40 ms | 60 ms |
+|---|---:|---:|---:|
+| No prediction | 15.8% | 34.5% | 46.5% |
+| Constant-velocity Kalman | 2.2% | 6.4% | 12.9% |
+| One Euro filter | 3.0% | 6.8% | 13.6% |
+| Temporal CNN | **0.6%** | **2.7%** | **7.1%** |
+
+![Ghosted frames vs display tolerance at 40 ms](docs/results/phase2_visible_vs_tolerance_40ms.png)
+
+What it says:
+- At 40 ms latency, keeping ghosted frames under 1% needs a sweet spot of about ±9.75 mm with no
+  prediction, ±2.75 mm with either filter and ±1.75 mm with the CNN. Prediction lets the same
+  latency work on a far less forgiving (denser, sharper) display.
+- The filters ghost fewer frames but in more, shorter episodes than no prediction at 40 and
+  60 ms (240 vs 118 episodes a minute at 40 ms): their jitter shows up as flicker. The CNN has
+  fewer episodes than the filters at every latency.
+
+Full table: [docs/results/phase2_crosstalk.md](docs/results/phase2_crosstalk.md). Reproduce
+with `python benchmarks/phase2_crosstalk.py --data data/vr_head_eye --out docs/results`
+(about 5 minutes).
+
 ## Layout
 
 ```
 eyeahead/data/       dataset loaders           eyeahead/predict/   Kalman, One Euro, CNN
 eyeahead/metrics.py  error, jitter, added lag  eyeahead/geometry.py head rotation -> eye position
+eyeahead/crosstalk/  viewing-zone crosstalk model
 benchmarks/          scripts behind every number and plot in this README
 docs/decisions.md    every non-obvious design choice, with what was rejected and why
 ```
