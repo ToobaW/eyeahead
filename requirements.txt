@@ -1,0 +1,11 @@
+# Pinned for Python 3.11. Update deliberately and log the reason in docs/decisions.md.
+# PyTorch: on a CPU-only machine (and in CI) install with
+#   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+numpy==2.4.6
+pandas==3.1.2
+torch==2.15.0
+matplotlib==3.11.2
+
+# Development
+pytest==9.2.0
+ruff==0.17.7
