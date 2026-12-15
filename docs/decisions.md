@@ -26,7 +26,8 @@ they point); predicting eye-in-head gaze (it moves the pupil by only a few milli
 **Why:** the dataset has head rotation but no head translation, so real seated sway is missing
 and errors will be lower than on a real HUD. The offset is an assumption, not a measurement;
 errors scale roughly with its length (about 128 mm), so a different offset rescales the numbers
-but not the ranking of predictors. Phase 3 (DriveMotion) has real head translation.
+but not the ranking of predictors. Phase 3 (DriveMotion) adds real driving head motion: head angles plus 2D face keypoints, which
+show head translation in the image, though not in millimetres.
 
 ## 2026-12-15: Split by participant
 **Chose:** train on participants 1-18, test on 19-25, fixed.
@@ -102,3 +103,26 @@ filter fed a repeat believes the head paused, then sees a jump: on the first run
 as a sawtooth in the Kalman prediction. A real tracker knows when a new pose arrives, so
 scoring on fresh samples only is the fair setting. All predictors are scored on the same
 samples either way.
+
+## 2026-12-15: Crosstalk as a viewing-zone profile, not an optical simulation
+**Chose:** a piecewise-linear crosstalk profile around the aimed eye position: a flat sweet
+spot at the optics' floor, then a linear rise to 50% one transition width out; the sweet spot
+shrinks linearly with depth error (a diamond-shaped zone). Vertical error is ignored
+(horizontal parallax only). A frame is "visibly ghosted" above a crosstalk threshold.
+**Rejected:** ray-tracing a lenticular or parallax-barrier stack. It needs a real product's
+optical design, which we do not have, and the answer would hinge on numbers we would invent.
+**Why:** the profile captures what matters for prediction (how much lateral error a display
+forgives) with four parameters a display engineer would recognise. Because no product's values
+are public to us, the benchmark sweeps the sweet-spot width and labels its single example
+display as illustrative. The useful output is the tolerance curve: how forgiving a display must
+be for each predictor to keep ghosted frames under 1%.
+
+## 2026-12-15: Phase 2 simplifications
+**Chose:** apply the cyclopean eye's prediction error to the eye, with prediction horizon equal
+to the end-to-end latency, and count one frame per fresh tracker sample (about 90 Hz).
+**Rejected:** predicting each eye separately (with rotation-only data both eyes share almost all
+of their motion, so the gain would be small); a separate display refresh clock.
+**Why:** keeps Phase 2 a clean function of Phase 1's errors. Also report ghost *episodes* per
+minute, because many short flickers and one long smear can share a ghosted-frame percentage but
+look very different; the filters, for instance, produce more episodes than no prediction at
+40 ms even though they ghost far fewer frames.

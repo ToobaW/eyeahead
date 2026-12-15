@@ -121,10 +121,10 @@ class HorizonResult:
     lag_ms: float
 
 
-def errors_at_horizons(
+def error_vectors(
     model: Predictor, tracks: Sequence[np.ndarray], horizons_ms: Sequence[int]
 ) -> list[np.ndarray]:
-    """Euclidean errors of every scored sample, one array per horizon (tracks concatenated)."""
+    """Predicted minus true position for every scored sample, one (n, d) array per horizon."""
     per_h: list[list[np.ndarray]] = [[] for _ in horizons_ms]
     for track in tracks:
         pred = predict_track(model, track, horizons_ms)
@@ -132,9 +132,16 @@ def errors_at_horizons(
             mask = scored_mask(track, h)
             if not mask.any():
                 continue
-            truth = truth_at(track, track[mask, 0] + h)
-            per_h[k].append(np.linalg.norm(pred[mask, k] - truth, axis=1))
-    return [np.concatenate(e) if e else np.empty(0) for e in per_h]
+            per_h[k].append(pred[mask, k] - truth_at(track, track[mask, 0] + h))
+    d = tracks[0].shape[1] - 1 if len(tracks) else 0
+    return [np.concatenate(e) if e else np.empty((0, d)) for e in per_h]
+
+
+def errors_at_horizons(
+    model: Predictor, tracks: Sequence[np.ndarray], horizons_ms: Sequence[int]
+) -> list[np.ndarray]:
+    """Euclidean errors of every scored sample, one array per horizon (tracks concatenated)."""
+    return [np.linalg.norm(e, axis=1) for e in error_vectors(model, tracks, horizons_ms)]
 
 
 def mean_error_mm(
