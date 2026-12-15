@@ -27,3 +27,18 @@ jobs:
           ruff format --check .
       - name: Test
         run: pytest
+
+  tracker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install C++ dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libeigen3-dev libgtest-dev libopencv-dev
+      - name: Build
+        run: |
+          cmake -S tracker -B tracker/build -G Ninja
+          cmake --build tracker/build
+      - name: Test
+        run: ctest --test-dir tracker/build --output-on-failure

@@ -126,3 +126,26 @@ of their motion, so the gain would be small); a separate display refresh clock.
 minute, because many short flickers and one long smear can share a ghosted-frame percentage but
 look very different; the filters, for instance, produce more episodes than no prediction at
 40 ms even though they ghost far fewer frames.
+
+## 2026-12-15: Tracker landmarks from YuNet
+**Chose:** OpenCV's YuNet face detector (`cv::FaceDetectorYN`, MIT-licensed model from
+opencv_zoo), which returns a face box and five landmarks including both eye centres.
+**Rejected:** Haar cascades (no landmarks, many false eyes); dlib's 68-point model (its
+pretrained weights come from a dataset with a non-commercial licence); MediaPipe (a large
+dependency for two points).
+**Why:** one small network gives exactly the two points the filter needs, runs in real time on
+a laptop CPU, ships with OpenCV and has a clean licence.
+
+## 2026-12-15: EKF on the 3D eye midpoint, measured in pixels
+**Chose:** state = eye midpoint position and velocity in the camera frame (mm, mm/s), constant
+velocity with white-noise acceleration; measurement = both eyes' pixel positions, modelled as
+the midpoint +- half the eye spacing along camera x, projected through a pinhole camera.
+Mahalanobis gate (chi-square, 4 dof, 99.9%) drops misdetections. Joseph-form covariance update.
+**Rejected:** filtering pixels with a linear Kalman filter (gives no depth, and pixel motion
+depends on distance); a full head-pose state with yaw and roll (needs more landmarks than the
+two eyes give reliably).
+**Why:** a display needs eye positions in millimetres, and depth from the eyes' pixel spacing is
+the only depth cue a single camera has. Ignoring head yaw makes depth read slightly too far when
+the head turns; acceptable for a driver mostly facing a dashboard camera, and recorded as a
+known bias. Unit tests check the Jacobian against finite differences and that the filter's
+40 ms prediction beats an unfiltered single-frame estimate.
