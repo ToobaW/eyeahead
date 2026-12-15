@@ -155,21 +155,43 @@ def split_at_gaps(t_ms: np.ndarray, max_gap_ms: int = MAX_GAP_MS) -> list[slice]
     return [slice(int(a), int(b)) for a, b in zip(edges[:-1], edges[1:], strict=True)]
 
 
-def eye_position_tracks(trial: Trial, min_duration_ms: int = 1000) -> list[np.ndarray]:
+def fresh_head_samples(head_dir: np.ndarray) -> np.ndarray:
+    """Mask of samples whose head direction differs from the previous sample's.
+
+    About a quarter of the dataset's rows repeat the previous head direction exactly: the file
+    is written at the eye tracker's rate (about 120 Hz) but the head pose appears to update
+    only once per rendered frame (the headset renders at 90 Hz). A repeated value is not a new
+    measurement, so treating it as one tells a filter the head briefly stopped.
+
+    Returns:
+        Boolean mask, shape (n,); the first sample is always kept.
+    """
+    keep = np.ones(len(head_dir), dtype=bool)
+    keep[1:] = np.any(head_dir[1:] != head_dir[:-1], axis=1)
+    return keep
+
+
+def eye_position_tracks(
+    trial: Trial, min_duration_ms: int = 1000, drop_repeats: bool = True
+) -> list[np.ndarray]:
     """Turn a trial into cyclopean eye-position tracks, one per gap-free segment.
 
     Args:
         trial: A loaded trial.
         min_duration_ms: Segments shorter than this are dropped.
+        drop_repeats: Drop rows that repeat the previous head direction (see
+            `fresh_head_samples`).
 
     Returns:
         Tracks of shape (n, 4): `t_ms`, then eye x, y, z in millimetres.
     """
-    yaw_rad, pitch_rad = direction_to_yaw_pitch(trial.head_dir)
+    keep = fresh_head_samples(trial.head_dir) if drop_repeats else np.ones(len(trial.t_ms), bool)
+    t_all = trial.t_ms[keep]
+    yaw_rad, pitch_rad = direction_to_yaw_pitch(trial.head_dir[keep])
     eye_mm = eye_positions_mm(yaw_rad, pitch_rad)["cyclopean"]
     tracks = []
-    for seg in split_at_gaps(trial.t_ms):
-        t_ms = trial.t_ms[seg]
+    for seg in split_at_gaps(t_all):
+        t_ms = t_all[seg]
         if len(t_ms) < 2 or t_ms[-1] - t_ms[0] < min_duration_ms:
             continue
         tracks.append(np.column_stack([t_ms, eye_mm[seg]]))

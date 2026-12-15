@@ -6,6 +6,7 @@ import pytest
 from eyeahead.data.vr_head_eye import (
     eye_position_tracks,
     find_trials,
+    fresh_head_samples,
     load_trial,
     parse_trial_name,
     split_at_gaps,
@@ -60,3 +61,8 @@ def test_load_trial_and_tracks(tmp_path: Path) -> None:
     assert len(tracks) == 1 and tracks[0].shape == (400, 4)
     # Straight ahead at t = 0: the eye sits at the default offset.
     np.testing.assert_allclose(tracks[0][0, 1:], [0, 100, 80], atol=1e-9)
+
+
+def test_fresh_head_samples_drops_exact_repeats() -> None:
+    head = np.array([[0, 0, 1.0], [0, 0, 1.0], [0.1, 0, 1.0], [0.1, 0, 1.0], [0.2, 0, 1.0]])
+    np.testing.assert_array_equal(fresh_head_samples(head), [True, False, True, False, True])
