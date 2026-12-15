@@ -14,8 +14,8 @@ from eyeahead.predict.tuning import grid_search, subsample_tracks
 
 #: Candidate values searched by `fit` (see docs/decisions.md for why these ranges).
 DEFAULT_GRID = {
-    "accel_psd": [1e3, 1e4, 1e5, 1e6, 1e7],
-    "meas_var_mm2": [0.01, 0.1, 1.0, 10.0],
+    "accel_psd": [1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7],
+    "meas_var_mm2": [1e-4, 1e-3, 0.01, 0.1, 1.0, 10.0],
 }
 
 

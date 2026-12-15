@@ -77,7 +77,7 @@ def build_models(seed: int, quick: bool) -> list:
         ConstantVelocityKalman(fit_max_samples=n_fit, seed=seed),
         OneEuro(fit_max_samples=n_fit, seed=seed),
         TemporalCNN(
-            epochs=3 if quick else 30,
+            epochs=3 if quick else 60,
             max_train_samples=5_000 if quick else 300_000,
             seed=seed,
         ),
@@ -174,20 +174,19 @@ def markdown_report(results: dict) -> str:
         "Error is the Euclidean distance between the predicted and true cyclopean eye position, "
         "in millimetres. Lag is the time shift that best aligns the prediction with the truth "
         "(0 is ideal; no prediction lags by the full horizon). Jitter is the RMS second "
-        "difference of the predicted positions, in mm per sample squared; compare it with the "
-        "true motion's jitter in the last column.",
+        "difference of the predicted positions, in mm per sample squared. The no-prediction row "
+        "is the jitter of the raw measurements, which already include sensor noise; a predictor "
+        "above it adds visible shimmer.",
         "",
-        "| Horizon | Model | Mean (mm) | Median (mm) | P95 (mm) | Lag (ms) | Jitter "
-        "| True jitter |",
-        "|---:|---|---:|---:|---:|---:|---:|---:|",
+        "| Horizon | Model | Mean (mm) | Median (mm) | P95 (mm) | Lag (ms) | Jitter |",
+        "|---:|---|---:|---:|---:|---:|---:|",
     ]
     for k, h in enumerate(results["horizons_ms"]):
         for name, m in results["models"].items():
             r = m["overall"][k]
             lines.append(
                 f"| {h} ms | {name} | {r['mean_mm']:.2f} | {r['median_mm']:.2f} | "
-                f"{r['p95_mm']:.2f} | {r['lag_ms']:.1f} | {r['jitter_mm']:.3f} | "
-                f"{r['truth_jitter_mm']:.3f} |"
+                f"{r['p95_mm']:.2f} | {r['lag_ms']:.1f} | {r['jitter_mm']:.3f} |"
             )
     lines += ["", "## Mean error at 40 ms by task (mm)", ""]
     names = list(results["models"])

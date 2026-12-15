@@ -46,7 +46,8 @@ def jitter_mm(positions: np.ndarray) -> float:
     """Root-mean-square second difference of a position sequence, in mm per sample squared.
 
     A smooth trajectory has small second differences; noise that a viewer would see as shimmer
-    makes them large. Compare a prediction's jitter with the ground truth's.
+    makes them large. Compare a prediction's jitter with the raw measurements' (the no-prediction
+    baseline's).
 
     Args:
         positions: Consecutive positions, shape (n, d).
@@ -107,7 +108,6 @@ class HorizonResult:
         p95_mm: 95th-percentile Euclidean error.
         rmse_mm: Root-mean-square Euclidean error.
         jitter_mm: Sample-weighted RMS second difference of the predictions.
-        truth_jitter_mm: The same for the ground truth at the same times, for comparison.
         lag_ms: Sample-weighted mean of the per-track added lag.
     """
 
@@ -118,7 +118,6 @@ class HorizonResult:
     p95_mm: float
     rmse_mm: float
     jitter_mm: float
-    truth_jitter_mm: float
     lag_ms: float
 
 
@@ -155,7 +154,7 @@ def evaluate(
         One `HorizonResult` per horizon, in the order given.
     """
     errs: list[list[np.ndarray]] = [[] for _ in horizons_ms]
-    jit: list[list[tuple[int, float, float]]] = [[] for _ in horizons_ms]
+    jit: list[list[tuple[int, float]]] = [[] for _ in horizons_ms]
     lags: list[list[tuple[int, float]]] = [[] for _ in horizons_ms]
     for track in tracks:
         pred = predict_track(model, track, horizons_ms)
@@ -168,12 +167,12 @@ def evaluate(
             truth = truth_at(track, t_target)
             p = pred[mask, k]
             errs[k].append(np.linalg.norm(p - truth, axis=1))
-            jit[k].append((n, jitter_mm(p), jitter_mm(truth)))
+            jit[k].append((n, jitter_mm(p)))
             lags[k].append((n, added_lag_ms(track, t_target, p)))
     results = []
     for k, h in enumerate(horizons_ms):
         e = np.concatenate(errs[k])
-        w = np.array([n for n, _, _ in jit[k]], dtype=np.float64)
+        w = np.array([n for n, _ in jit[k]], dtype=np.float64)
         results.append(
             HorizonResult(
                 horizon_ms=int(h),
@@ -182,8 +181,7 @@ def evaluate(
                 median_mm=float(np.median(e)),
                 p95_mm=float(np.percentile(e, 95)),
                 rmse_mm=float(np.sqrt(np.mean(e**2))),
-                jitter_mm=float(np.sqrt(np.average([j**2 for _, j, _ in jit[k]], weights=w))),
-                truth_jitter_mm=float(np.sqrt(np.average([j**2 for _, _, j in jit[k]], weights=w))),
+                jitter_mm=float(np.sqrt(np.average([j**2 for _, j in jit[k]], weights=w))),
                 lag_ms=float(np.average([lag for _, lag in lags[k]], weights=w)),
             )
         )

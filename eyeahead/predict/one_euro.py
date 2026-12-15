@@ -13,9 +13,9 @@ from eyeahead.predict.tuning import grid_search, subsample_tracks
 
 #: Candidate values searched by `fit`.
 DEFAULT_GRID = {
-    "min_cutoff_hz": [0.3, 1.0, 3.0, 10.0],
-    "beta": [0.0, 0.003, 0.03, 0.3],
-    "d_cutoff_hz": [1.0, 5.0],
+    "min_cutoff_hz": [0.3, 1.0, 3.0, 10.0, 30.0, 100.0],
+    "beta": [0.0, 0.003, 0.03, 0.3, 3.0],
+    "d_cutoff_hz": [1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0],
 }
 
 
